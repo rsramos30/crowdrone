@@ -1,0 +1,557 @@
+openapi: 3.1.0
+info:
+  title: UAV Bovine Re-ID Research App API
+  version: 0.1.0
+  summary: API para cadastro científico, processamento UAV-only, embeddings, retrieval open-set e analytics de voo.
+servers:
+  - url: http://localhost:8000/api/v1
+tags:
+  - name: Animals
+  - name: Sessions
+  - name: Missions
+  - name: Assets
+  - name: Processing
+  - name: Encoders
+  - name: Gallery
+  - name: Identification
+  - name: Experiments
+  - name: Exports
+
+paths:
+  /animals:
+    post:
+      tags: [Animals]
+      summary: Cadastra animal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnimalCreate'
+      responses:
+        '201':
+          description: Animal criado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Animal'
+    get:
+      tags: [Animals]
+      summary: Lista animais
+      responses:
+        '200':
+          description: Lista de animais
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Animal'
+
+  /sessions:
+    post:
+      tags: [Sessions]
+      summary: Cria sessão experimental
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionCreate'
+      responses:
+        '201':
+          description: Sessão criada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+
+  /missions:
+    post:
+      tags: [Missions]
+      summary: Cria missão de voo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FlightMissionCreate'
+      responses:
+        '201':
+          description: Missão criada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlightMission'
+
+  /assets/upload:
+    post:
+      tags: [Assets]
+      summary: Registra upload de vídeo e metadados associados
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [flight_mission_id, file]
+              properties:
+                flight_mission_id:
+                  type: string
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '202':
+          description: Upload aceito e ativo criado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoAsset'
+
+  /processing-runs:
+    post:
+      tags: [Processing]
+      summary: Cria processing run para um vídeo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProcessingRunCreate'
+      responses:
+        '202':
+          description: Processing run enfileirado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProcessingRun'
+    get:
+      tags: [Processing]
+      summary: Lista processing runs
+      responses:
+        '200':
+          description: Lista de execuções
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProcessingRun'
+
+  /processing-runs/{run_id}:
+    get:
+      tags: [Processing]
+      summary: Detalha processing run
+      parameters:
+        - in: path
+          name: run_id
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Detalhes do run
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProcessingRunDetail'
+
+  /encoders:
+    post:
+      tags: [Encoders]
+      summary: Registra versão de encoder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EncoderVersionCreate'
+      responses:
+        '201':
+          description: Encoder registrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EncoderVersion'
+    get:
+      tags: [Encoders]
+      summary: Lista encoders
+      responses:
+        '200':
+          description: Lista de encoders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EncoderVersion'
+
+  /gallery-snapshots:
+    post:
+      tags: [Gallery]
+      summary: Constrói snapshot de galeria a partir de embeddings aprovados
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GallerySnapshotCreate'
+      responses:
+        '202':
+          description: Snapshot de galeria solicitado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GallerySnapshot'
+
+  /gallery-snapshots/{gallery_id}/index:
+    post:
+      tags: [Gallery]
+      summary: Constrói snapshot do índice vetorial
+      parameters:
+        - in: path
+          name: gallery_id
+          required: true
+          schema: { type: string }
+      responses:
+        '202':
+          description: Snapshot do índice solicitado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VectorIndexSnapshot'
+
+  /identification/queries:
+    post:
+      tags: [Identification]
+      summary: Executa identificação open-set para um tracklet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdentityQueryCreate'
+      responses:
+        '202':
+          description: Consulta enfileirada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdentityQuery'
+
+  /identification/queries/{query_id}:
+    get:
+      tags: [Identification]
+      summary: Obtém resultado de consulta de identidade
+      parameters:
+        - in: path
+          name: query_id
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Resultado da consulta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdentityDecisionDetail'
+
+  /experiments:
+    post:
+      tags: [Experiments]
+      summary: Cria experimento comparativo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExperimentRunCreate'
+      responses:
+        '202':
+          description: Experimento enfileirado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExperimentRun'
+    get:
+      tags: [Experiments]
+      summary: Lista experimentos
+      responses:
+        '200':
+          description: Lista de experimentos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ExperimentRun'
+
+  /experiments/{experiment_id}/report:
+    get:
+      tags: [Experiments]
+      summary: Retorna relatório consolidado do experimento
+      parameters:
+        - in: path
+          name: experiment_id
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Relatório do experimento
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExperimentReport'
+
+  /exports:
+    post:
+      tags: [Exports]
+      summary: Gera pacote exportável de auditoria
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExportBundleCreate'
+      responses:
+        '202':
+          description: Export enfileirado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportBundle'
+
+components:
+  schemas:
+    AnimalCreate:
+      type: object
+      required: [field_tag]
+      properties:
+        field_tag: { type: string }
+        name: { type: string }
+        breed: { type: string }
+        sex: { type: string }
+    Animal:
+      allOf:
+        - $ref: '#/components/schemas/AnimalCreate'
+        - type: object
+          required: [id]
+          properties:
+            id: { type: string }
+            status: { type: string }
+
+    SessionCreate:
+      type: object
+      required: [label, date_start]
+      properties:
+        label: { type: string }
+        date_start: { type: string, format: date-time }
+        date_end: { type: string, format: date-time }
+        location: { type: string }
+        lighting_condition: { type: string }
+    Session:
+      allOf:
+        - $ref: '#/components/schemas/SessionCreate'
+        - type: object
+          properties:
+            id: { type: string }
+
+    FlightMissionCreate:
+      type: object
+      required: [session_id, platform_name, altitude_agl_m, velocity_mps, fps, resolution_width, resolution_height]
+      properties:
+        session_id: { type: string }
+        platform_name: { type: string }
+        sensor_name: { type: string }
+        lens_info: { type: string }
+        gimbal_mode: { type: string }
+        altitude_agl_m: { type: number }
+        velocity_mps: { type: number }
+        fps: { type: number }
+        resolution_width: { type: integer }
+        resolution_height: { type: integer }
+    FlightMission:
+      allOf:
+        - $ref: '#/components/schemas/FlightMissionCreate'
+        - type: object
+          properties:
+            id: { type: string }
+            status: { type: string }
+
+    VideoAsset:
+      type: object
+      properties:
+        id: { type: string }
+        flight_mission_id: { type: string }
+        ingestion_status: { type: string }
+        metadata_status: { type: string }
+        checksum: { type: string }
+        duration_ms: { type: integer }
+
+    ProcessingRunCreate:
+      type: object
+      required: [video_asset_id, pipeline_config]
+      properties:
+        video_asset_id: { type: string }
+        encoder_version_id: { type: string }
+        pipeline_config:
+          type: object
+          additionalProperties: true
+        is_official: { type: boolean, default: false }
+    ProcessingRun:
+      type: object
+      properties:
+        id: { type: string }
+        video_asset_id: { type: string }
+        status: { type: string }
+        is_official: { type: boolean }
+    ProcessingRunDetail:
+      allOf:
+        - $ref: '#/components/schemas/ProcessingRun'
+        - type: object
+          properties:
+            step_status:
+              type: object
+              additionalProperties: true
+            tracklet_count: { type: integer }
+            eligible_crop_count: { type: integer }
+            embedding_count: { type: integer }
+
+    EncoderVersionCreate:
+      type: object
+      required: [name, mode, framework, embedding_dim]
+      properties:
+        name: { type: string }
+        mode: { type: string, enum: [frozen, domain_adapted] }
+        framework: { type: string }
+        embedding_dim: { type: integer }
+        model_checksum: { type: string }
+        preprocessing_config:
+          type: object
+          additionalProperties: true
+    EncoderVersion:
+      allOf:
+        - $ref: '#/components/schemas/EncoderVersionCreate'
+        - type: object
+          properties:
+            id: { type: string }
+            status: { type: string }
+
+    GallerySnapshotCreate:
+      type: object
+      required: [label, encoder_version_id]
+      properties:
+        label: { type: string }
+        encoder_version_id: { type: string }
+        selection_filter:
+          type: object
+          additionalProperties: true
+    GallerySnapshot:
+      type: object
+      properties:
+        id: { type: string }
+        label: { type: string }
+        encoder_version_id: { type: string }
+        status: { type: string }
+
+    VectorIndexSnapshot:
+      type: object
+      properties:
+        id: { type: string }
+        gallery_snapshot_id: { type: string }
+        backend_type: { type: string }
+        status: { type: string }
+        checksum: { type: string }
+
+    IdentityQueryCreate:
+      type: object
+      required: [tracklet_id, vector_index_snapshot_id, k_neighbors]
+      properties:
+        tracklet_id: { type: string }
+        vector_index_snapshot_id: { type: string }
+        k_neighbors: { type: integer, minimum: 1 }
+        decision_config:
+          type: object
+          additionalProperties: true
+    IdentityQuery:
+      type: object
+      properties:
+        id: { type: string }
+        tracklet_id: { type: string }
+        status: { type: string }
+
+    IdentityDecisionDetail:
+      type: object
+      properties:
+        query_id: { type: string }
+        decision_label: { type: string, enum: [accepted, unknown, inconclusive] }
+        predicted_animal_id: { type: string, nullable: true }
+        best_score: { type: number }
+        second_score: { type: number }
+        margin_score: { type: number }
+        threshold_id: { type: string }
+        reason_code: { type: string }
+        top_k_neighbors:
+          type: array
+          items:
+            type: object
+            properties:
+              animal_id: { type: string }
+              similarity: { type: number }
+              embedding_id: { type: string }
+
+    ExperimentRunCreate:
+      type: object
+      required: [session_id, label, comparison_config]
+      properties:
+        session_id: { type: string }
+        label: { type: string }
+        comparison_config:
+          type: object
+          additionalProperties: true
+    ExperimentRun:
+      type: object
+      properties:
+        id: { type: string }
+        session_id: { type: string }
+        label: { type: string }
+        status: { type: string }
+
+    ExperimentReport:
+      type: object
+      properties:
+        experiment_id: { type: string }
+        aggregate_metrics:
+          type: object
+          additionalProperties: true
+        by_identity:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        by_session:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        spatial_bins:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+
+    ExportBundleCreate:
+      type: object
+      required: [experiment_run_id]
+      properties:
+        experiment_run_id: { type: string }
+        include_assets: { type: boolean, default: false }
+        include_metrics: { type: boolean, default: true }
+        include_audit_trail: { type: boolean, default: true }
+    ExportBundle:
+      type: object
+      properties:
+        id: { type: string }
+        experiment_run_id: { type: string }
+        storage_uri: { type: string }
+        checksum: { type: string }
